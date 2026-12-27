@@ -79,10 +79,6 @@ import { RevealDirective } from '../../directives/reveal.directive';
                   <path d="m12 19-7-7 7-7" />
                 </svg>
               </a>
-
-              <a routerLink="/اتصل-بنا" class="th-btn th-btn-outline-white">
-                <span>احجز موعدك</span>
-              </a>
             </div>
           </div>
 
