@@ -1,0 +1,109 @@
+import {
+  AngularNodeAppEngine,
+  createNodeRequestHandler,
+  isMainModule,
+  writeResponseToNodeResponse,
+} from '@angular/ssr/node';
+import express from 'express';
+import {join} from 'node:path';
+
+const browserDistFolder = join(import.meta.dirname, '../browser');
+
+const app = express();
+const angularApp = new AngularNodeAppEngine();
+
+/**
+ * Example Express Rest API endpoints can be defined here.
+ * Uncomment and define endpoints as necessary.
+ *
+ * Example:
+ * ```ts
+ * app.get('/api/{*splat}', (req, res) => {
+ *   // Handle API request
+ * });
+ * ```
+ */
+
+/**
+ * Serve static files from /browser
+ */
+app.use(
+  express.static(browserDistFolder, {
+    maxAge: '1y',
+    immutable: true,
+    index: false,
+    redirect: false,
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else if (/\.(js|css|woff2|webp|png|jpg|jpeg|svg|ico)$/.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    },
+  }),
+);
+
+/**
+ * ARD manifest check findings (Option A — no agent catalog published):
+ *
+ * 1. Repository check:
+ *    - public/robots.txt: absent (no Agentmap directive)
+ *    - public/.well-known/: absent (no ard.json or ai-catalog.json)
+ *    - src/index.html: no <link rel="ard"> or <link rel="ai-catalog">
+ *    - vercel.json: no Link HTTP header; rewrite updated to explicitly exclude \.well-known/
+ *      (keeping assets/, src/, and .*\. exclusions intact).
+ *    - src/server.ts (this Express SSR handler): previously fell through to Angular index.html
+ *      (200 text/html) for missing /.well-known/* paths.
+ *
+ * 2. Live deployed check on https://tech-house-rx6u.vercel.app (2026-12-27):
+ *    - GET /.well-known/ard.json -> 404 text/plain (x-vercel-error: NOT_FOUND)
+ *      With Accept: application/json -> 404 application/json (Vercel JSON error payload)
+ *    - GET /.well-known/ai-catalog.json -> 404 text/plain (x-vercel-error: NOT_FOUND)
+ *      With Accept: application/json -> 404 application/json (Vercel JSON error payload)
+ *    - GET /robots.txt -> 404 text/plain (x-vercel-error: NOT_FOUND)
+ *    - GET / -> 200 text/html; no Link header and no ARD/ai-catalog link tags
+ *    So the live Vercel deployment was NOT returning index.html for /.well-known/*.
+ *
+ * 3. Console errors note (Best Practices 96 — not changed):
+ *    - Zero console.* calls in app components/pages (only bootstrapApplication().catch in main.ts).
+ *    - All 39 asset paths in tech-house.data.ts plus index.html JS/CSS/font/favicon assets returned 200.
+ *    - The only 404 responses found on the live host are /.well-known/ard.json,
+ *      /.well-known/ai-catalog.json, and /robots.txt (plus any probe to a non-existent path).
+ */
+app.use('/.well-known', (_req, res) => {
+  res.status(404).setHeader('Cache-Control', 'no-cache');
+  res.type('text/plain').send('Not Found');
+});
+
+/**
+ * Handle all other requests by rendering the Angular application.
+ */
+app.use((req, res, next) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  angularApp
+    .handle(req)
+    .then((response) =>
+      response ? writeResponseToNodeResponse(response, res) : next(),
+    )
+    .catch(next);
+});
+
+/**
+ * Start the server if this module is the main entry point, or it is ran via PM2.
+ * The server listens on the port defined by the `PORT` environment variable, or defaults to 4000.
+ */
+if (isMainModule(import.meta.url) || process.env['pm_id']) {
+  const port = process.env['PORT'] || 4000;
+  app.listen(port, (error) => {
+    if (error) {
+      throw error;
+    }
+
+    console.log(`Node Express server listening on http://localhost:${port}`);
+  });
+}
+
+/**
+ * Request handler used by the Angular CLI (for dev-server and during build) or Firebase Cloud Functions.
+ */
+export const reqHandler = createNodeRequestHandler(app);
