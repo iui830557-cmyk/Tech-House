@@ -145,4 +145,41 @@ Moved **~4,950 lines** verbatim into `ViewEncapsulation.None` component styleshe
 - Playwright/Chromium are not available in this container, so run `npm run parity` locally to verify identical computed typography and `< 0.3%` pixel diff across all routes (especially checking font rendering and `.dph-btn-primary` color), then re-run PageSpeed Insights mobile (3 runs) on `#/الخدمات` after deploying.
 - Note on animations: left the 2 decorative non-composited animations (`dph-dot-travel` `offset-distance` and `cta-draw` `stroke-dashoffset`) unchanged to preserve identical visual motion.
 
+---
 
+# Turn 4: Shared Inner-Page Hero LCP & Route Chunk Waterfall (`#/الوظائف/:slug`, `#/الخدمات`, all inner pages)
+
+## Root Causes Found
+
+1. **Late LCP paint in `<app-dark-page-hero>` (`src/app/components/dark-page-hero/dark-page-hero.css`)**
+   - On both `#/الوظائف/:slug` and `#/الخدمات` (where PageSpeed mobile reported **Performance 88, LCP 3.9 s**, FCP 0.8 s, TBT 30 ms, CLS 0, SI 1.7 s), the LCP element is the hero text block (`.dph-title` / `.dph-intro`).
+   - `.page-hero--dark.is-animating .dph-enter` applied `@keyframes dph-fade-up` from **`opacity: 0`** with `animation-fill-mode: both` and `--dph-delay` of `140–210 ms` + `500 ms` duration. Chromium does not count `opacity: 0` text as painted for LCP, delaying the LCP paint until after JS hydration and animation completion.
+2. **3-level, 7-chunk JS waterfall on inner routes**
+   - `job-detail` loaded `main` → `job-detail` → `dark-page-hero` + `@angular/forms` + `careers-apply-drawer` (`21.95 kB`) + `cta-band` (`15.09 kB`) sequentially before mounting.
+   - `services` loaded `main` → `services` → `dark-page-hero` + `service-card` sequentially.
+   - `careers` and `service-detail` eagerly imported below-the-fold `<app-cta-band>` (and `<app-careers-apply-drawer>` on `careers`).
+
+## Changes Applied (Zero Visual Change)
+
+| Area | File(s) | Change |
+|---|---|---|
+| Shared hero LCP | `src/app/components/dark-page-hero/dark-page-hero.css` | Changed `@keyframes dph-fade-up` start state from `opacity: 0` to `opacity: 1` so `.dph-title` and `.dph-intro` paint immediately on frame 0 while preserving the exact `translateY(16px → 0)` entrance motion, timing, reduced-motion rules, and resting state. Left decorative art stage animations untouched. |
+| Defer off-screen/closed UI | `src/app/pages/job-detail/job-detail.ts`, `src/app/pages/careers/careers.ts`, `src/app/pages/service-detail/service-detail.ts` | Deferred below-the-fold `<app-cta-band>` via `@defer (on viewport; prefetch on idle)` with matching `@placeholder` (`min-h-[26rem] sm:min-h-[24rem]`), and deferred closed `<app-careers-apply-drawer>` via `@defer (when drawerOpen(); prefetch on idle)`. |
+| Startup observer batching | `src/app/pages/job-detail/job-detail.ts` | Scheduled the non-critical `IntersectionObserver` registrations inside a single `requestAnimationFrame` (canceled on destroy) so they do not extend the initial hydration task. |
+| Parallel route chunk preloading | `scripts/inject-preloads.mjs`, `src/index.html`, `src/app/app.routes.ts`, `package.json` | Added a build-time script (`npm run build` runs `ng build && node scripts/inject-preloads.mjs`) that reads the emitted chunk dependency graph and injects an always-fresh `route → chunks` map (all 11 inner routes, including dynamic `#/الوظائف/`, `#/الخدمات/`, `#/المشاريع/`, `#/المقالات/`) into `index.csr.html` for parallel `<link rel="modulepreload">` with `main-*.js`, and reuses `window.__TH_PRELOAD_MAP__` on in-app navigation in `app.routes.ts`. |
+| Caching | `vercel.json` | Already serves `Cache-Control: public, max-age=31536000, immutable` for `/assets/**`, `/src/assets/**`, and `*.js`/`*.css`/`*.woff2`, and `no-cache` for `/` and `/index.html`. Left intact. |
+
+## Verified Chunk Reduction (Production Build)
+
+| Route | Before | After (parallel, preloaded with `main-*.js`) |
+|---|---|---|
+| `#/الوظائف/:slug` (`job-detail`) | 7 chunks, 3 levels (`cta-band` + `careers-apply-drawer` eager) | **3 route chunks, 1 parallel level** (`chunk-UZ663YHN.js`, `chunk-LTALQULE.js`, `chunk-T3ZVTNVI.js`); `careers-apply-drawer` (`21.95 kB`) & `cta-band` (`15.09 kB`) removed from initial load |
+| `#/الخدمات` (`services`) | 3 levels sequential | **3 route chunks, 1 parallel level** (`chunk-6HZRKONI.js`, `chunk-LTALQULE.js`, `chunk-6QIE77XQ.js`) |
+| `#/الخدمات/:slug` (`service-detail`) | 3 levels sequential (`cta-band` eager) | **4 route chunks, 1 parallel level** (`cta-band` deferred) |
+| Initial shell total | `608.95 kB` raw / `126.23 kB` transfer | `610.09 kB` raw / `126.46 kB` transfer (+0.23 kB for router preload helper) |
+
+## Verification Status
+
+- `npm run build` (`ng build && node scripts/inject-preloads.mjs`): **Passed** (patched `index.csr.html` with 11 route preload entries).
+- `ng lint`: **Passed**.
+- Note: Playwright/Chromium are not installed in this container, so run `npm run parity` locally and re-run PageSpeed Insights mobile (3 runs each) on `#/الوظائف/:slug` and `#/الخدمات` after deploying to Vercel to record live before/after LCP numbers.

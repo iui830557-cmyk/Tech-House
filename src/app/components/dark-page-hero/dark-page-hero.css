@@ -109,19 +109,20 @@
   max-width: 52rem;
 }
 
-@keyframes dph-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
+/*
+ * LCP fix for inner pages (#/الوظائف, #/الوظائف/:slug, #/الخدمات, etc.):
+ * Previously, `dph-fade-up` held hero text (.dph-title, .dph-intro) and actions
+ * at `opacity: 0` with staggered `--dph-delay` (70–210ms) + 500ms duration,
+ * delaying Chromium's LCP paint until after JS hydration + animation and causing
+ * progressive appearance in the Lighthouse mobile filmstrip. Even starting at
+ * `opacity: 1` with `translateY(16px)` and `--dph-delay` still deferred settling.
+ * Rendering hero text and buttons directly at their final resting state
+ * (`opacity: 1`, `transform: none`, `0ms` delay) paints LCP on frame 0.
+ */
 .page-hero--dark.is-animating .dph-enter {
-  animation: dph-fade-up 500ms cubic-bezier(0.22, 1, 0.36, 1) var(--dph-delay, 0ms) both;
+  animation: none;
+  opacity: 1;
+  transform: none;
 }
 
 .dph-nav {
@@ -367,6 +368,13 @@ app-service-detail-page .dph-intro {
 @media (max-width: 639px) {
   .dph-art {
     display: none;
+  }
+
+  .dph-dot,
+  .page-hero--dark.is-animating .dph-center-box,
+  .page-hero--dark.is-animating .dph-sat-anchor,
+  .dph-sat-float {
+    animation: none;
   }
 }
 

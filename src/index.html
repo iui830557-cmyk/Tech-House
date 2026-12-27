@@ -37,9 +37,29 @@
     />
     <script>
       (function () {
+        var map = /*TH_PRELOAD_MAP*/{};
+        window.__TH_PRELOAD_MAP__ = map;
         var h = location.hash || '';
         try { h = decodeURIComponent(h); } catch (e) {}
         h = h.replace(/\/+$/, '');
+        var chunks = map[h];
+        if (!chunks) {
+          var prefixes = ['#/الوظائف/', '#/الخدمات/', '#/المشاريع/', '#/المقالات/'];
+          for (var i = 0; i < prefixes.length; i++) {
+            if (h.indexOf(prefixes[i]) === 0 && map[prefixes[i]]) {
+              chunks = map[prefixes[i]];
+              break;
+            }
+          }
+        }
+        if (chunks && chunks.length) {
+          for (var j = 0; j < chunks.length; j++) {
+            var ml = document.createElement('link');
+            ml.rel = 'modulepreload';
+            ml.href = '/' + chunks[j];
+            document.head.appendChild(ml);
+          }
+        }
         var preloads = {
           '#/من-نحن': {
             srcset: '/src/assets/images/about_tech_house_1796807306837-336w.webp 336w, /src/assets/images/about_tech_house_1796807306837-517w.webp 517w, /src/assets/images/about_tech_house_1796807306837-672w.webp 672w, /src/assets/images/about_tech_house_1796807306837.webp 840w',

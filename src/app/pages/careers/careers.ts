@@ -335,23 +335,33 @@ interface FilterTabItem {
       </div>
     </section>
 
-    <!-- 4. Open-application Band -->
-    <app-cta-band
-      headingId="open-app-title"
-      headline="لم تجد وظيفتك؟ شاركنا سيرتك"
-      description="نرحب بالمواهب السعودية والمبدعين في البرمجة والتسويق الرقمي وتصميم التجربة، ونتواصل معك عند توفر الفرصة المناسبة."
-      [primary]="{ label: 'شاركنا سيرتك' }"
-      [secondary]="{ label: 'تواصل معنا', routerLink: '/اتصل-بنا' }"
-      (primaryClick)="openApplyPanel(null, $event)"
-    />
+    <!-- 4. Open-application Band (deferred well below fold) -->
+    @defer (on viewport; prefetch on idle) {
+      <app-cta-band
+        headingId="open-app-title"
+        headline="لم تجد وظيفتك؟ شاركنا سيرتك"
+        description="نرحب بالمواهب السعودية والمبدعين في البرمجة والتسويق الرقمي وتصميم التجربة، ونتواصل معك عند توفر الفرصة المناسبة."
+        [primary]="{ label: 'شاركنا سيرتك' }"
+        [secondary]="{ label: 'تواصل معنا', routerLink: '/اتصل-بنا' }"
+        (primaryClick)="openApplyPanel(null, $event)"
+      />
+    } @placeholder {
+      <div class="th-section pt-0" aria-hidden="true">
+        <div class="th-container">
+          <div class="min-h-[26rem] sm:min-h-[24rem] rounded-[2rem]" style="background-color: var(--brand);"></div>
+        </div>
+      </div>
+    }
 
-    <!-- 8. Application Side Panel -->
-    <app-careers-apply-drawer
-      [open]="drawerOpen()"
-      [job]="selectedJob()"
-      [returnFocusEl]="drawerTriggerEl()"
-      (closePanel)="closeApplyPanel()"
-    />
+    <!-- 8. Application Side Panel (only loaded when opened or on idle) -->
+    @defer (when drawerOpen(); prefetch on idle) {
+      <app-careers-apply-drawer
+        [open]="drawerOpen()"
+        [job]="selectedJob()"
+        [returnFocusEl]="drawerTriggerEl()"
+        (closePanel)="closeApplyPanel()"
+      />
+    }
   `,
 })
 export class CareersPage {

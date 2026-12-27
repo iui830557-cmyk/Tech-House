@@ -551,7 +551,17 @@ html.js .job-card.is-revealed {
   border: 2px solid var(--border);
   background-color: var(--bg-soft);
   z-index: 2;
-  transition: background-color 250ms ease, border-color 250ms ease;
+}
+
+.apply-step-node::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 2px solid var(--brand);
+  background-color: var(--brand);
+  opacity: 0;
+  transition: opacity 250ms ease;
 }
 
 @media (max-width: 639px) {
@@ -561,9 +571,8 @@ html.js .job-card.is-revealed {
   }
 }
 
-.apply-step.is-node-reached .apply-step-node {
-  border-color: var(--brand);
-  background-color: var(--brand);
+.apply-step.is-node-reached .apply-step-node::after {
+  opacity: 1;
 }
 
 .apply-step.is-node-popping .apply-step-node {
@@ -588,6 +597,21 @@ html.js .apply-steps-grid:not(.is-reduced) .apply-step-inner {
 html.js .apply-steps-grid:not(.is-reduced) .apply-step.is-step-revealed .apply-step-inner {
   opacity: 1;
   transform: none;
+}
+
+/* On mobile (390×844), #apply-steps begins directly inside the initial viewport
+   below the dark hero; keep step content visible on frame 0 (no opacity: 0 delay). */
+@media (max-width: 639px) {
+  html.js .apply-steps-grid:not(.is-reduced) .apply-step:not(.is-step-revealed) .apply-step-inner {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apply-step-node::after {
+    transition: none;
+  }
 }
 
 .apply-step-num {

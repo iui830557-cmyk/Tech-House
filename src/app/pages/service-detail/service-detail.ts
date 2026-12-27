@@ -588,8 +588,16 @@ const DEFAULT_PROCESS_STEPS: ServiceProcessStep[] = [
         </section>
       }
 
-      <!-- 7. Existing CTA Band -->
-      <app-cta-band />
+      <!-- 7. Existing CTA Band (deferred well below fold) -->
+      @defer (on viewport; prefetch on idle) {
+        <app-cta-band />
+      } @placeholder {
+        <div class="th-section pt-0" aria-hidden="true">
+          <div class="th-container">
+            <div class="min-h-[26rem] sm:min-h-[24rem] rounded-[2rem]" style="background-color: var(--brand);"></div>
+          </div>
+        </div>
+      }
     } @else {
       <!-- 12. Not-Found State -->
       <app-dark-page-hero

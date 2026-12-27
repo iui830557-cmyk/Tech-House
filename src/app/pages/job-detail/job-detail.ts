@@ -937,14 +937,22 @@ const DEFAULT_SITE_OG_TITLE = 'افضل شركة تسويق رقمي في الس
         </div>
       </section>
 
-      <!-- 4. Unified Red CTA Band -->
-      <app-cta-band
-        headline="لم تجد ما يناسبك؟ شاركنا سيرتك"
-        description="نتواصل معك عند توفر فرصة مناسبة لخبرتك."
-        [primary]="{ label: 'شاركنا سيرتك' }"
-        [secondary]="{ label: 'تواصل معنا', routerLink: '/اتصل-بنا' }"
-        (primaryClick)="openGeneralDrawer($event)"
-      />
+      <!-- 4. Unified Red CTA Band (deferred well below fold) -->
+      @defer (on viewport; prefetch on idle) {
+        <app-cta-band
+          headline="لم تجد ما يناسبك؟ شاركنا سيرتك"
+          description="نتواصل معك عند توفر فرصة مناسبة لخبرتك."
+          [primary]="{ label: 'شاركنا سيرتك' }"
+          [secondary]="{ label: 'تواصل معنا', routerLink: '/اتصل-بنا' }"
+          (primaryClick)="openGeneralDrawer($event)"
+        />
+      } @placeholder {
+        <div class="th-section pt-0" aria-hidden="true">
+          <div class="th-container">
+            <div class="min-h-[26rem] sm:min-h-[24rem] rounded-[2rem]" style="background-color: var(--brand);"></div>
+          </div>
+        </div>
+      }
 
       <!-- 6. Mobile Sticky Apply Bar (<1024px) -->
       @if (!isClosed()) {
@@ -1008,13 +1016,15 @@ const DEFAULT_SITE_OG_TITLE = 'افضل شركة تسويق رقمي في الس
       </section>
     }
 
-    <!-- General Application Side Panel (only for "شاركنا سيرتك") -->
-    <app-careers-apply-drawer
-      [open]="drawerOpen()"
-      [job]="null"
-      [returnFocusEl]="drawerTriggerEl()"
-      (closePanel)="closeGeneralDrawer()"
-    />
+    <!-- General Application Side Panel (only loaded when opened or on idle) -->
+    @defer (when drawerOpen(); prefetch on idle) {
+      <app-careers-apply-drawer
+        [open]="drawerOpen()"
+        [job]="null"
+        [returnFocusEl]="drawerTriggerEl()"
+        (closePanel)="closeGeneralDrawer()"
+      />
+    }
   `,
 })
 export class JobDetailPage {
@@ -1276,7 +1286,10 @@ export class JobDetailPage {
       if (this.isReducedMotion || typeof IntersectionObserver === 'undefined') {
         this.revealAllBlocks();
         this.applyRevealed.set(true);
-      } else {
+        return;
+      }
+
+      const observerRafId = requestAnimationFrame(() => {
         const blockNodes = this.jobBlockEls();
         const blockObserver = new IntersectionObserver(
           (entries) => {
@@ -1295,11 +1308,8 @@ export class JobDetailPage {
         for (const ref of blockNodes) {
           blockObserver.observe(ref.nativeElement);
         }
-        this.destroyRef.onDestroy(() => blockObserver.disconnect());
-      }
 
-      // Observe hero and apply section for mobile sticky bar
-      if (typeof IntersectionObserver !== 'undefined') {
+        // Observe hero and apply section for mobile sticky bar
         const heroEl = this.heroCmp()?.heroElement()?.nativeElement;
         const applyEl = this.applySectionEl()?.nativeElement;
 
@@ -1343,11 +1353,14 @@ export class JobDetailPage {
         }
 
         this.destroyRef.onDestroy(() => {
+          blockObserver.disconnect();
           heroObserver.disconnect();
           applyObserver.disconnect();
           applyRevealObserver.disconnect();
         });
-      }
+      });
+
+      this.destroyRef.onDestroy(() => cancelAnimationFrame(observerRafId));
     });
 
     this.destroyRef.onDestroy(() => {

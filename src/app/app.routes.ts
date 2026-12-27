@@ -2,8 +2,24 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { HomePage } from './pages/home/home';
 
-function lazyPage<T>(loader: () => Promise<T>): () => Promise<T> {
+function preloadRouteChunks(routeKey?: string): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined' || !routeKey) return;
+  const map = (window as { __TH_PRELOAD_MAP__?: Record<string, string[]> }).__TH_PRELOAD_MAP__;
+  const chunks = map?.[routeKey];
+  if (!chunks?.length) return;
+  for (const chunk of chunks) {
+    const href = `/${chunk}`;
+    if (document.head.querySelector(`link[rel="modulepreload"][href="${href}"]`)) continue;
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = href;
+    document.head.appendChild(link);
+  }
+}
+
+function lazyPage<T>(loader: () => Promise<T>, routeKey?: string): () => Promise<T> {
   return () => {
+    preloadRouteChunks(routeKey);
     const router = inject(Router);
     const targetUrl = router.currentNavigation()?.extractedUrl?.toString();
 
@@ -89,65 +105,69 @@ export const routes: Routes = [
   {
     path: 'من-نحن',
     canActivate: [preloadLcpImage(ABOUT_LCP_PRELOAD)],
-    loadComponent: lazyPage(() => import('./pages/about/about').then((m) => m.AboutPage)),
+    loadComponent: lazyPage(() => import('./pages/about/about').then((m) => m.AboutPage), '#/من-نحن'),
     title: 'من نحن | بيت التكنولوجيا',
   },
   {
     path: 'الخدمات',
-    loadComponent: lazyPage(() => import('./pages/services/services').then((m) => m.ServicesPage)),
+    loadComponent: lazyPage(() => import('./pages/services/services').then((m) => m.ServicesPage), '#/الخدمات'),
     title: 'الخدمات | بيت التكنولوجيا',
   },
   {
     path: 'الخدمات/:slug',
-    loadComponent: lazyPage(() =>
-      import('./pages/service-detail/service-detail').then((m) => m.ServiceDetailPage),
+    loadComponent: lazyPage(
+      () => import('./pages/service-detail/service-detail').then((m) => m.ServiceDetailPage),
+      '#/الخدمات/',
     ),
     title: 'تفاصيل الخدمة | بيت التكنولوجيا',
   },
   {
     path: 'المشاريع',
-    loadComponent: lazyPage(() => import('./pages/projects/projects').then((m) => m.ProjectsPage)),
+    loadComponent: lazyPage(() => import('./pages/projects/projects').then((m) => m.ProjectsPage), '#/المشاريع'),
     title: 'المشاريع | بيت التكنولوجيا',
   },
   {
     path: 'المشاريع/:slug',
-    loadComponent: lazyPage(() =>
-      import('./pages/project-detail/project-detail').then((m) => m.ProjectDetailPage),
+    loadComponent: lazyPage(
+      () => import('./pages/project-detail/project-detail').then((m) => m.ProjectDetailPage),
+      '#/المشاريع/',
     ),
     title: 'تفاصيل المشروع | بيت التكنولوجيا',
   },
   {
     path: 'الوظائف',
-    loadComponent: lazyPage(() => import('./pages/careers/careers').then((m) => m.CareersPage)),
+    loadComponent: lazyPage(() => import('./pages/careers/careers').then((m) => m.CareersPage), '#/الوظائف'),
     title: 'الوظائف | بيت التكنولوجيا',
   },
   {
     path: 'الوظائف/:slug',
-    loadComponent: lazyPage(() =>
-      import('./pages/job-detail/job-detail').then((m) => m.JobDetailPage),
+    loadComponent: lazyPage(
+      () => import('./pages/job-detail/job-detail').then((m) => m.JobDetailPage),
+      '#/الوظائف/',
     ),
     title: 'تفاصيل الوظيفة | بيت التكنولوجيا',
   },
   {
     path: 'المقالات',
-    loadComponent: lazyPage(() => import('./pages/articles/articles').then((m) => m.ArticlesPage)),
+    loadComponent: lazyPage(() => import('./pages/articles/articles').then((m) => m.ArticlesPage), '#/المقالات'),
     title: 'المقالات | بيت التكنولوجيا',
   },
   {
     path: 'المقالات/:slug',
-    loadComponent: lazyPage(() =>
-      import('./pages/article-detail/article-detail').then((m) => m.ArticleDetailPage),
+    loadComponent: lazyPage(
+      () => import('./pages/article-detail/article-detail').then((m) => m.ArticleDetailPage),
+      '#/المقالات/',
     ),
     title: 'المقال | بيت التكنولوجيا',
   },
   {
     path: 'اتصل-بنا',
-    loadComponent: lazyPage(() => import('./pages/contact/contact').then((m) => m.ContactPage)),
+    loadComponent: lazyPage(() => import('./pages/contact/contact').then((m) => m.ContactPage), '#/اتصل-بنا'),
     title: 'تواصل معنا | بيت التكنولوجيا',
   },
   {
     path: 'سياسة-الخصوصية',
-    loadComponent: lazyPage(() => import('./pages/privacy/privacy').then((m) => m.PrivacyPage)),
+    loadComponent: lazyPage(() => import('./pages/privacy/privacy').then((m) => m.PrivacyPage), '#/سياسة-الخصوصية'),
     title: 'سياسة الخصوصية | بيت التكنولوجيا',
   },
   {
