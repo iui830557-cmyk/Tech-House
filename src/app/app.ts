@@ -31,10 +31,13 @@ export class App {
 
   protected readonly whatsappUrl = CONFIG.whatsapp;
   protected readonly routeTick = signal(0);
+  protected readonly waMounted = signal(false);
   protected readonly waEntered = signal(false);
   protected readonly waCollapsed = signal(false);
 
   private waEnterTimer: ReturnType<typeof setTimeout> | null = null;
+  private waIdleId: number | null = null;
+  private waRafId: number | null = null;
   private scrollListener: (() => void) | null = null;
 
   constructor() {
@@ -43,13 +46,35 @@ export class App {
       document.documentElement.classList.add('js');
 
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (prefersReducedMotion) {
-        this.waEntered.set(true);
-      } else {
-        this.waEnterTimer = setTimeout(() => {
+      const mountAndEnter = () => {
+        this.waMounted.set(true);
+        if (prefersReducedMotion) {
           this.waEntered.set(true);
-          this.waEnterTimer = null;
-        }, 1200);
+        } else {
+          this.waRafId = requestAnimationFrame(() => {
+            this.waRafId = null;
+            this.waEntered.set(true);
+          });
+        }
+      };
+
+      if (prefersReducedMotion) {
+        mountAndEnter();
+      } else {
+        const ric = (window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        }).requestIdleCallback;
+        if (typeof ric === 'function') {
+          this.waIdleId = ric(() => {
+            this.waIdleId = null;
+            mountAndEnter();
+          }, { timeout: 2000 });
+        } else {
+          this.waEnterTimer = setTimeout(() => {
+            this.waEnterTimer = null;
+            mountAndEnter();
+          }, 1200);
+        }
       }
 
       const updateScrollState = () => {
@@ -83,6 +108,16 @@ export class App {
       if (this.waEnterTimer !== null) {
         clearTimeout(this.waEnterTimer);
         this.waEnterTimer = null;
+      }
+      if (this.waIdleId !== null && isPlatformBrowser(this.platformId)) {
+        const cic = (window as Window & { cancelIdleCallback?: (id: number) => void })
+          .cancelIdleCallback;
+        cic?.(this.waIdleId);
+        this.waIdleId = null;
+      }
+      if (this.waRafId !== null && isPlatformBrowser(this.platformId)) {
+        cancelAnimationFrame(this.waRafId);
+        this.waRafId = null;
       }
       if (this.scrollListener && isPlatformBrowser(this.platformId)) {
         window.removeEventListener('scroll', this.scrollListener);

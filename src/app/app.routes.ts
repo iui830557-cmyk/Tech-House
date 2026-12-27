@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { HomePage } from './pages/home/home';
+import { findArticleByAnySlug } from './data/tech-house.data';
 
 function preloadRouteChunks(routeKey?: string): void {
   if (typeof document === 'undefined' || typeof window === 'undefined' || !routeKey) return;
@@ -153,12 +154,20 @@ export const routes: Routes = [
     title: 'المقالات | بيت التكنولوجيا',
   },
   {
-    path: 'المقالات/:slug',
+    path: 'blog/:slug',
     loadComponent: lazyPage(
       () => import('./pages/article-detail/article-detail').then((m) => m.ArticleDetailPage),
-      '#/المقالات/',
+      '#/blog/',
     ),
     title: 'المقال | بيت التكنولوجيا',
+  },
+  {
+    path: 'المقالات/:slug',
+    pathMatch: 'full',
+    redirectTo: ({ params }) => {
+      const resolved = findArticleByAnySlug(params['slug'] ?? '');
+      return resolved ? `/blog/${resolved.slug}` : '/المقالات';
+    },
   },
   {
     path: 'اتصل-بنا',

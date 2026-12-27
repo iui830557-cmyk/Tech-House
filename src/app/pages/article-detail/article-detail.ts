@@ -16,10 +16,16 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ARTICLES, ArticleBodyBlock, ArticleItem, CONFIG } from '../../data/tech-house.data';
+import {
+  ARTICLES,
+  ArticleBodyBlock,
+  ArticleItem,
+  CONFIG,
+  findArticleByAnySlug,
+} from '../../data/tech-house.data';
 import { SafeImgComponent } from '../../components/safe-img/safe-img';
 import { DarkPageHeroComponent } from '../../components/dark-page-hero/dark-page-hero';
 
@@ -34,6 +40,7 @@ interface TextSegment {
 }
 
 const JSON_LD_SCRIPT_ID = 'th-article-jsonld';
+const CANONICAL_LINK_ID = 'th-canonical-link';
 const DEFAULT_SITE_DESCRIPTION =
   'تصنف شركة بيت التكنولوجيا ضمن أفضل شركات التسويق الرقمي في السعودية، بخبرة تتجاوز 8 سنوات في السوق السعودي، وشراكات مع أبرز العلامات التجارية في المملكة.';
 const DEFAULT_SITE_OG_TITLE = 'افضل شركة تسويق رقمي في السعودية | بيت التكنولوجيا';
@@ -119,6 +126,11 @@ function formatArabicMinutes(minutes: number): string {
               <img
                 [src]="activeArticle.cover"
                 [alt]="activeArticle.title"
+                width="1200"
+                height="514"
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
                 class="art-cover-img"
                 referrerpolicy="no-referrer"
                 (error)="coverFailed.set(true)"
@@ -251,7 +263,8 @@ function formatArabicMinutes(minutes: number): string {
                           <p
                             #bodyRevealEl
                             [attr.data-block-idx]="bIdx"
-                            class="art-block-reveal art-p m-0"
+                            class="art-p m-0"
+                            [class.art-block-reveal]="!isBlockEager(bIdx)"
                             [class.art-lead-p]="bIdx === 0"
                             [class.is-revealed]="isBlockRevealed(bIdx)"
                           >
@@ -269,7 +282,8 @@ function formatArabicMinutes(minutes: number): string {
                           <div
                             #bodyRevealEl
                             [attr.data-block-idx]="bIdx"
-                            class="art-block-reveal art-h2-wrap"
+                            class="art-h2-wrap"
+                            [class.art-block-reveal]="!isBlockEager(bIdx)"
                             [class.is-revealed]="isBlockRevealed(bIdx)"
                           >
                             <span class="art-h2-dash" aria-hidden="true"></span>
@@ -307,7 +321,8 @@ function formatArabicMinutes(minutes: number): string {
                             <ol
                               #bodyRevealEl
                               [attr.data-block-idx]="bIdx"
-                              class="art-block-reveal art-list"
+                              class="art-list"
+                              [class.art-block-reveal]="!isBlockEager(bIdx)"
                               [class.is-revealed]="isBlockRevealed(bIdx)"
                             >
                               @for (item of block.items; track $index; let itemIdx = $index) {
@@ -331,7 +346,8 @@ function formatArabicMinutes(minutes: number): string {
                             <ul
                               #bodyRevealEl
                               [attr.data-block-idx]="bIdx"
-                              class="art-block-reveal art-list"
+                              class="art-list"
+                              [class.art-block-reveal]="!isBlockEager(bIdx)"
                               [class.is-revealed]="isBlockRevealed(bIdx)"
                             >
                               @for (item of block.items; track $index) {
@@ -360,7 +376,8 @@ function formatArabicMinutes(minutes: number): string {
                           <blockquote
                             #bodyRevealEl
                             [attr.data-block-idx]="bIdx"
-                            class="art-block-reveal art-quote m-0"
+                            class="art-quote m-0"
+                            [class.art-block-reveal]="!isBlockEager(bIdx)"
                             [class.is-revealed]="isBlockRevealed(bIdx)"
                           >
                             <span class="art-quote-mark" aria-hidden="true">“</span>
@@ -380,7 +397,8 @@ function formatArabicMinutes(minutes: number): string {
                           <div
                             #bodyRevealEl
                             [attr.data-block-idx]="bIdx"
-                            class="art-block-reveal art-callout"
+                            class="art-callout"
+                            [class.art-block-reveal]="!isBlockEager(bIdx)"
                             [class.is-revealed]="isBlockRevealed(bIdx)"
                           >
                             <div class="art-callout-glow" aria-hidden="true"></div>
@@ -413,12 +431,17 @@ function formatArabicMinutes(minutes: number): string {
                             <figure
                               #bodyRevealEl
                               [attr.data-block-idx]="bIdx"
-                              class="art-block-reveal art-body-figure m-0"
+                              class="art-body-figure m-0"
+                              [class.art-block-reveal]="!isBlockEager(bIdx)"
                               [class.is-revealed]="isBlockRevealed(bIdx)"
                             >
                               <img
                                 [src]="block.src"
                                 [alt]="block.alt"
+                                width="800"
+                                height="500"
+                                [attr.loading]="isBlockEager(bIdx) ? 'eager' : 'lazy'"
+                                decoding="async"
                                 class="art-body-img"
                                 referrerpolicy="no-referrer"
                                 (error)="onBlockImgError(bIdx)"
@@ -531,7 +554,7 @@ function formatArabicMinutes(minutes: number): string {
                   @if (prevArticle(); as prev) {
                     @if (nextArticle(); as next) {
                       <nav class="art-prev-next" aria-label="التنقل بين المقالات">
-                        <a [routerLink]="['/المقالات', prev.slug]" class="art-nav-card is-prev">
+                        <a [routerLink]="['/blog', prev.slug]" class="art-nav-card is-prev">
                           <span class="art-nav-arrow" aria-hidden="true">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                               <path d="M5 12h14" />
@@ -544,7 +567,7 @@ function formatArabicMinutes(minutes: number): string {
                           </span>
                         </a>
 
-                        <a [routerLink]="['/المقالات', next.slug]" class="art-nav-card is-next">
+                        <a [routerLink]="['/blog', next.slug]" class="art-nav-card is-next">
                           <span class="art-nav-copy">
                             <span class="art-nav-label">المقال التالي</span>
                             <span class="art-nav-title">{{ next.title }}</span>
@@ -623,7 +646,7 @@ function formatArabicMinutes(minutes: number): string {
                 @if (prevArticle(); as prev) {
                   @if (nextArticle(); as next) {
                     <nav class="art-prev-next" aria-label="التنقل بين المقالات">
-                      <a [routerLink]="['/المقالات', prev.slug]" class="art-nav-card is-prev">
+                      <a [routerLink]="['/blog', prev.slug]" class="art-nav-card is-prev">
                         <span class="art-nav-arrow" aria-hidden="true">
                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M5 12h14" />
@@ -636,7 +659,7 @@ function formatArabicMinutes(minutes: number): string {
                         </span>
                       </a>
 
-                      <a [routerLink]="['/المقالات', next.slug]" class="art-nav-card is-next">
+                      <a [routerLink]="['/blog', next.slug]" class="art-nav-card is-next">
                         <span class="art-nav-copy">
                           <span class="art-nav-label">المقال التالي</span>
                           <span class="art-nav-title">{{ next.title }}</span>
@@ -684,7 +707,7 @@ function formatArabicMinutes(minutes: number): string {
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
               @for (other of relatedArticles(); track other.slug) {
                 <a
-                  [routerLink]="['/المقالات', other.slug]"
+                  [routerLink]="['/blog', other.slug]"
                   class="th-card th-card-hover overflow-hidden flex flex-col group"
                 >
                   <div
@@ -694,6 +717,10 @@ function formatArabicMinutes(minutes: number): string {
                     <app-safe-img
                       [src]="other.cover || other.image"
                       [alt]="other.imageAlt || other.title"
+                      [width]="680"
+                      [height]="380"
+                      loading="lazy"
+                      decoding="async"
                       imgClass="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
@@ -786,6 +813,7 @@ export class ArticleDetailPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly documentRef = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly titleSvc = inject(Title);
   private readonly metaSvc = inject(Meta);
 
@@ -799,7 +827,7 @@ export class ArticleDetailPage {
   );
 
   protected readonly article = computed<ArticleItem | null>(
-    () => ARTICLES.find((a) => a.slug === this.slug()) ?? null,
+    () => findArticleByAnySlug(this.slug()),
   );
 
   protected readonly hasBody = computed(() => (this.article()?.body.length ?? 0) > 0);
@@ -857,7 +885,7 @@ export class ArticleDetailPage {
   });
 
   protected readonly browserHref = signal('');
-  protected readonly coverEntered = signal(false);
+  protected readonly coverEntered = signal(true);
   protected readonly coverFailed = signal(false);
   protected readonly failedBlockImgs = signal<Record<number, boolean>>({});
   protected readonly blocksRevealed = signal<Record<number, boolean>>({});
@@ -867,12 +895,13 @@ export class ArticleDetailPage {
   protected readonly liveAnnouncement = signal('');
 
   protected readonly shareUrl = computed(() => {
+    const active = this.article();
+    if (active) {
+      return `${CONFIG.site}/#/blog/${active.slug}`;
+    }
     const live = this.browserHref();
     if (live) return live;
-    const active = this.article();
-    return active
-      ? `${CONFIG.site}/#/المقالات/${encodeURIComponent(active.slug)}`
-      : `${CONFIG.site}/#/المقالات`;
+    return `${CONFIG.site}/#/المقالات`;
   });
 
   protected readonly whatsappShareUrl = computed(() => {
@@ -907,13 +936,20 @@ export class ArticleDetailPage {
       this.liveAnnouncement.set('');
 
       if (active) {
+        const rawSlug = this.slug();
+        if (rawSlug && rawSlug !== active.slug) {
+          void this.router.navigate(['/blog', active.slug], { replaceUrl: true });
+        }
+
         const fullTitle = `${active.title} | المقالات | بيت التكنولوجيا`;
         const desc = active.excerpt || active.summary || DEFAULT_SITE_DESCRIPTION;
+        const canonicalUrl = `${CONFIG.site}/#/blog/${active.slug}`;
 
         this.titleSvc.setTitle(fullTitle);
         this.metaSvc.updateTag({ name: 'description', content: desc });
         this.metaSvc.updateTag({ property: 'og:title', content: fullTitle });
         this.metaSvc.updateTag({ property: 'og:description', content: desc });
+        this.metaSvc.updateTag({ property: 'og:url', content: canonicalUrl });
         this.metaSvc.updateTag({ property: 'og:type', content: 'article' });
         if (active.cover) {
           this.metaSvc.updateTag({ property: 'og:image', content: active.cover });
@@ -921,7 +957,8 @@ export class ArticleDetailPage {
           this.metaSvc.removeTag("property='og:image'");
         }
         this.metaSvc.removeTag("name='robots'");
-        this.upsertArticleJsonLd(active, desc);
+        this.upsertCanonicalUrl(canonicalUrl);
+        this.upsertArticleJsonLd(active, desc, canonicalUrl);
 
         const toc = this.tocItems();
         this.activeHeadingId.set(toc[0]?.id ?? '');
@@ -938,8 +975,10 @@ export class ArticleDetailPage {
           property: 'og:title',
           content: 'المقال غير متاح | بيت التكنولوجيا',
         });
+        this.metaSvc.removeTag("property='og:url'");
         this.metaSvc.removeTag("property='og:image'");
         this.metaSvc.updateTag({ name: 'robots', content: 'noindex' });
+        this.removeCanonicalUrl();
         this.removeArticleJsonLd();
       }
     });
@@ -976,6 +1015,8 @@ export class ArticleDetailPage {
       );
 
       for (const ref of refs) {
+        const idx = Number(ref.nativeElement.dataset['blockIdx']);
+        if (!Number.isNaN(idx) && this.isBlockEager(idx)) continue;
         revealObserver.observe(ref.nativeElement);
       }
 
@@ -1034,8 +1075,10 @@ export class ArticleDetailPage {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.removeCanonicalUrl();
       this.removeArticleJsonLd();
       this.metaSvc.removeTag("name='robots'");
+      this.metaSvc.removeTag("property='og:url'");
       this.metaSvc.removeTag("property='og:image'");
       this.metaSvc.updateTag({ name: 'description', content: DEFAULT_SITE_DESCRIPTION });
       this.metaSvc.updateTag({ property: 'og:title', content: DEFAULT_SITE_OG_TITLE });
@@ -1046,8 +1089,15 @@ export class ArticleDetailPage {
     });
   }
 
+  private readonly bidiCache = new Map<string, TextSegment[]>();
+
   protected bidiSegments(text: string): TextSegment[] {
-    return splitBidiText(text);
+    let cached = this.bidiCache.get(text);
+    if (!cached) {
+      cached = splitBidiText(text);
+      this.bidiCache.set(text, cached);
+    }
+    return cached;
   }
 
   protected readingLabelFor(item: ArticleItem): string {
@@ -1058,8 +1108,12 @@ export class ArticleDetailPage {
     return formatArabicMinutes(mins);
   }
 
+  protected isBlockEager(idx: number): boolean {
+    return idx < 3;
+  }
+
   protected isBlockRevealed(idx: number): boolean {
-    return Boolean(this.blocksRevealed()[idx]);
+    return idx < 3 || Boolean(this.blocksRevealed()[idx]);
   }
 
   protected onBlockImgError(idx: number): void {
@@ -1068,7 +1122,7 @@ export class ArticleDetailPage {
 
   protected sectionUrl(id: string): string {
     const slug = this.article()?.slug ?? '';
-    return `#/المقالات/${encodeURIComponent(slug)}#${encodeURIComponent(id)}`;
+    return `#/blog/${slug}#${encodeURIComponent(id)}`;
   }
 
   protected scrollToHeading(id: string, event: Event, closeMobileToc: boolean): void {
@@ -1116,7 +1170,7 @@ export class ArticleDetailPage {
     if (!isPlatformBrowser(this.platformId)) return;
     const base = window.location.href.split('#')[0];
     const slug = this.article()?.slug ?? '';
-    const sectionLink = `${base}#/المقالات/${encodeURIComponent(slug)}#${encodeURIComponent(id)}`;
+    const sectionLink = `${base}#/blog/${slug}#${encodeURIComponent(id)}`;
 
     const ok = await this.copyTextToClipboard(sectionLink);
     if (ok) {
@@ -1157,7 +1211,23 @@ export class ArticleDetailPage {
     return ok;
   }
 
-  private upsertArticleJsonLd(item: ArticleItem, description: string): void {
+  private upsertCanonicalUrl(url: string): void {
+    let link = this.documentRef.getElementById(CANONICAL_LINK_ID) as HTMLLinkElement | null;
+    if (!link) {
+      link = this.documentRef.createElement('link');
+      link.id = CANONICAL_LINK_ID;
+      link.rel = 'canonical';
+      this.documentRef.head.appendChild(link);
+    }
+    link.href = url;
+  }
+
+  private removeCanonicalUrl(): void {
+    const existing = this.documentRef.getElementById(CANONICAL_LINK_ID);
+    existing?.remove();
+  }
+
+  private upsertArticleJsonLd(item: ArticleItem, description: string, canonicalUrl: string): void {
     this.removeArticleJsonLd();
     const script = this.documentRef.createElement('script');
     script.id = JSON_LD_SCRIPT_ID;
@@ -1167,6 +1237,11 @@ export class ArticleDetailPage {
       '@type': 'BlogPosting',
       headline: item.title,
       description,
+      url: canonicalUrl,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
       author: {
         '@type': 'Organization',
         name: item.author || 'بيت التكنولوجيا',

@@ -14,7 +14,7 @@ const ROUTE_MARKERS = [
   { key: '#/المشاريع', marker: 'projects-hero-title' },
   { key: '#/الوظائف/', marker: 'job-hero-title' },
   { key: '#/الوظائف', marker: 'careers-hero-title' },
-  { key: '#/المقالات/', marker: 'art-hero-title' },
+  { key: '#/blog/', marker: 'art-hero-title' },
   { key: '#/المقالات', marker: 'articles-hero-title' },
   { key: '#/اتصل-بنا', marker: 'contact-hero-title' },
   { key: '#/سياسة-الخصوصية', marker: 'privacy-hero-title' },

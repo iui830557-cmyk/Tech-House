@@ -147,6 +147,7 @@ export type ArticleBodyBlock =
 
 export interface ArticleItem {
   slug: string;
+  legacySlug?: string;
   title: string;
   date: string;
   initials: string;
@@ -1227,7 +1228,8 @@ export const PROJECTS: ProjectItem[] = [
 // (default) replace with the real article text
 export const ARTICLES: ArticleItem[] = [
   {
-    slug: 'ماهي-علاقة-الـ-seo-بالتسويق-الرقمي',
+    slug: 'seo-digital-marketing',
+    legacySlug: 'ماهي-علاقة-الـ-seo-بالتسويق-الرقمي',
     title: 'ماهي علاقة الـ seo بالتسويق الرقمي',
     date: '28 جمادى الآخر 1448 هـ',
     initials: 'س ر',
@@ -1291,7 +1293,8 @@ export const ARTICLES: ArticleItem[] = [
     ],
   },
   {
-    slug: 'السيو-التقني-technical-seo',
+    slug: 'technical-seo',
+    legacySlug: 'السيو-التقني-technical-seo',
     title: 'السيو التقني technical seo',
     date: '26 جمادى الآخر 1448 هـ',
     initials: 'ت س',
@@ -1355,7 +1358,8 @@ export const ARTICLES: ArticleItem[] = [
     ],
   },
   {
-    slug: 'السيو-الداخلي-on-page-seo',
+    slug: 'on-page-seo',
+    legacySlug: 'السيو-الداخلي-on-page-seo',
     title: 'السيو الداخلي on-page seo',
     date: '21 جمادى الآخر 1448 هـ',
     initials: 'س د',
@@ -1419,6 +1423,26 @@ export const ARTICLES: ArticleItem[] = [
     ],
   },
 ];
+
+export function findArticleByAnySlug(rawSlug: string): ArticleItem | null {
+  if (!rawSlug) return null;
+  let normalized = rawSlug.trim();
+  for (let i = 0; i < 2; i++) {
+    try {
+      const decoded = decodeURIComponent(normalized);
+      if (decoded === normalized) break;
+      normalized = decoded;
+    } catch {
+      break;
+    }
+  }
+  normalized = normalized.replace(/\/+$/, '');
+  return (
+    ARTICLES.find((a) => a.slug === normalized) ??
+    ARTICLES.find((a) => a.legacySlug === normalized) ??
+    null
+  );
+}
 
 export const COMPARISON_ROWS: ComparisonRow[] = [
   {

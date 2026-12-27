@@ -818,6 +818,10 @@ html.js .logo-grid.reveal.is-visible:not(.is-settled) .logo-item {
   animation: wa-pulse 2s ease-out infinite;
 }
 
+.wa-fab:not(.is-entered) .th-wa-pulse::after {
+  animation-play-state: paused;
+}
+
 /* Floating WhatsApp Pill */
 .wa-fab {
   position: fixed;

@@ -101,7 +101,7 @@ function parseMetricDisplay(raw: string): { prefix: string; target: number; deci
   template: `
     <app-dark-page-hero
       headingId="project-hero-title"
-      parentLabel="أعمالنا"
+      parentLabel="الأعمال"
       parentRoute="/المشاريع"
       [title]="project().title"
       [intro]="project().intro || project().cardSummary || project().description"

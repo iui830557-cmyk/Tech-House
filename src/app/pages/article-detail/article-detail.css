@@ -1,5 +1,5 @@
 /* ============================================================================
-   Article Details Page (#/المقالات/<slug>)
+   Article Details Page (#/blog/<slug>)
    ============================================================================ */
 
 /* 2. Article Hero Meta Helpers */
@@ -54,16 +54,13 @@
   overflow: hidden;
   margin-top: 2rem;
   position: relative;
-  opacity: 0;
-  transform: scale(1.03);
-  transition:
-    opacity 800ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+  transform: none;
 }
 
 .art-cover.is-entered {
   opacity: 1;
-  transform: scale(1);
+  transform: none;
 }
 
 @media (max-width: 639px) {
@@ -439,6 +436,7 @@ html.js .art-block-reveal.is-revealed {
   transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+html.js .art-h2-wrap:not(.art-block-reveal) .art-h2-dash,
 html.js .art-h2-wrap.is-revealed .art-h2-dash,
 html:not(.js) .art-h2-dash {
   transform: scaleX(1);
@@ -641,6 +639,7 @@ html:not(.js) .art-h2-dash {
 
 .art-body-img {
   width: 100%;
+  height: auto;
   border-radius: 1rem;
   display: block;
 }

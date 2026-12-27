@@ -41,10 +41,24 @@
         window.__TH_PRELOAD_MAP__ = map;
         var h = location.hash || '';
         try { h = decodeURIComponent(h); } catch (e) {}
+        try { h = decodeURIComponent(h); } catch (e) {}
         h = h.replace(/\/+$/, '');
+        var legacyBlog = {
+          '#/المقالات/ماهي-علاقة-الـ-seo-بالتسويق-الرقمي': '#/blog/seo-digital-marketing',
+          '#/المقالات/السيو-التقني-technical-seo': '#/blog/technical-seo',
+          '#/المقالات/السيو-الداخلي-on-page-seo': '#/blog/on-page-seo'
+        };
+        if (legacyBlog[h]) {
+          h = legacyBlog[h];
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', location.pathname + location.search + h);
+          } else {
+            location.hash = h;
+          }
+        }
         var chunks = map[h];
         if (!chunks) {
-          var prefixes = ['#/الوظائف/', '#/الخدمات/', '#/المشاريع/', '#/المقالات/'];
+          var prefixes = ['#/blog/', '#/الوظائف/', '#/الخدمات/', '#/المشاريع/', '#/المقالات/'];
           for (var i = 0; i < prefixes.length; i++) {
             if (h.indexOf(prefixes[i]) === 0 && map[prefixes[i]]) {
               chunks = map[prefixes[i]];

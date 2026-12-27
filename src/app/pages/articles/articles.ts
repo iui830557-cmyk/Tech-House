@@ -27,7 +27,7 @@ import { SafeImgComponent } from '../../components/safe-img/safe-img';
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           @for (article of articles; track article.slug; let idx = $index) {
             <a
-              [routerLink]="['/المقالات', article.slug]"
+              [routerLink]="['/blog', article.slug]"
               appReveal
               [appRevealIndex]="idx"
               class="th-card th-card-hover overflow-hidden flex flex-col group"
@@ -39,6 +39,8 @@ import { SafeImgComponent } from '../../components/safe-img/safe-img';
                 <app-safe-img
                   [src]="article.image"
                   [alt]="article.imageAlt"
+                  [width]="680"
+                  [height]="380"
                   imgClass="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </div>

@@ -369,7 +369,7 @@ function toResponsiveWebpSrcset(src: string, widths: number[]): string | undefin
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 home-articles-scroll">
               @for (article of articles; track article.slug; let idx = $index) {
                 <a
-                  [routerLink]="['/المقالات', article.slug]"
+                  [routerLink]="['/blog', article.slug]"
                   appReveal
                   [appRevealIndex]="idx"
                   class="home-articles-scroll__item th-card th-card-hover overflow-hidden flex flex-col group"
